@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PneumoScan - AI-powered pneumonia detection from chest X-ray images">
+    <title>PneumoScan | AI-Powered Pneumonia Detection</title>
+    
+    <!-- Preload critical resources -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-icon.svg') }}">
+    
+    <!-- CSS -->
+    <link href="{{ url_for('static', filename='css/modern.css') }}" rel="stylesheet">
+    
+    <style>
+      /* Critical CSS for above-the-fold content */
+      .no-js .navbar {
+        position: static;
+      }
+      
+      .js .navbar {
+        opacity: 0;
+        transform: translateY(-10px);
+        animation: fadeIn 0.5s ease-out forwards;
+      }
+      
+      .hero {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeIn 0.5s ease-out 0.2s forwards;
+      }
+    </style>
+</head>
+<body>
+  <div id="page-loader" class="loading" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg-light); z-index: 9999; display: flex; align-items: center; justify-content: center; transition: opacity 0.3s ease;">
+    <div style="text-align: center; padding: 2rem;">
+      <div style="width: 60px; height: 60px; border: 4px solid var(--border-light); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1rem;"></div>
+      <p style="color: var(--text-secondary); font-weight: 500;">Loading PneumoScan...</p>
+    </div>
+  </div>
+
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <div class="container nav-content">
+      <a href="{{ url_for('index') }}" class="logo" aria-label="PneumoScan Home">
+        <i class="fas fa-lungs" aria-hidden="true"></i>
+        <span>PneumoScan</span>
+      </a>
+      <div class="nav-links">
+        <a href="{{ url_for('about') }}" class="nav-link">About</a>
+        <a href="{{ url_for('contact') }}" class="nav-link">Find Hospitals</a>
+        <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+          <i class="fas fa-moon" aria-hidden="true"></i>
+          <span class="sr-only">Toggle dark mode</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="hero">
+      <div class="hero-content">
+        <h1>AI-Powered Pneumonia Detection</h1>
+        <p class="subtitle">Get instant analysis of chest X-ray images with our advanced deep learning model</p>
+        
+        <form id="uploadForm" action="/" method="POST" enctype="multipart/form-data" class="upload-area" role="form" aria-labelledby="upload-heading">
+          <h2 id="upload-heading" class="sr-only">Upload X-ray Image</h2>
+          <div class="file-upload-wrapper">
+            <input type="file" id="fileInput" name="image" accept="image/*" class="file-input" required
+                   aria-describedby="fileHelp" aria-required="true">
+            <label for="fileInput" class="file-label">
+              <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+              <span>Drag & drop your X-ray image here or <span class="text-primary">browse files</span></span>
+              <small id="fileHelp">Supports JPG, JPEG, PNG (Max 5MB)</small>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary" id="analyzeBtn">
+            <i class="fas fa-search" aria-hidden="true"></i> Analyze X-ray
+          </button>
+        </form>
+
+        {% if prediction %}
+        <div class="result-card animate-fade-in" data-prediction="{{ prediction.lower() }}" role="alert" aria-live="polite">
+          <div class="result-header">
+            <h2>Analysis Result</h2>
+            <div class="confidence-meter">
+              <div class="confidence-fill" style="width: {{ confidence }}%;"></div>
+              <span class="confidence-value">{{ "%.2f"|format(confidence|float) }}% Confidence</span>
+            </div>
+          </div>
+          
+          <div class="result-details">
+            <div class="result-icon {{ 'pneumonia' if prediction == 'PNEUMONIA' else 'normal' }}">
+              {% if prediction == 'PNEUMONIA' %}
+                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                <span class="sr-only">Warning: Pneumonia Detected</span>
+              {% else %}
+                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                <span class="sr-only">No Pneumonia Detected</span>
+              {% endif %}
+            </div>
+            <div class="result-text">
+              <h3 class="prediction">
+                {{ 'Pneumonia Detected' if prediction == 'PNEUMONIA' else 'No Pneumonia Detected' }}
+              </h3>
+              <p class="confidence">
+                Confidence Level: <strong>{{ "%.2f"|format(confidence|float) }}%</strong>
+              </p>
+              <div class="advice">
+                {% if prediction == 'PNEUMONIA' %}
+                  <p><i class="fas fa-exclamation-circle" aria-hidden="true"></i> <strong>Medical Attention Recommended</strong></p>
+                  <p>This result suggests signs of pneumonia. Please consult with a healthcare professional for further evaluation and treatment.</p>
+                {% else %}
+                  <p><i class="fas fa-check-circle" aria-hidden="true"></i> <strong>No Immediate Concerns</strong></p>
+                  <p>No signs of pneumonia were detected in the X-ray. Continue with regular check-ups and maintain good respiratory health.</p>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          
+          {% if prediction == 'PNEUMONIA' %}
+            <div class="next-steps">
+              <h4>Recommended Next Steps:</h4>
+              <ul>
+                <li><i class="fas fa-user-md" aria-hidden="true"></i> Schedule an appointment with your doctor</li>
+                <li><i class="fas fa-pills" aria-hidden="true"></i> Follow prescribed medications if any</li>
+                <li><i class="fas fa-bed" aria-hidden="true"></i> Get plenty of rest and stay hydrated</li>
+                <li><i class="fas fa-notes-medical" aria-hidden="true"></i> Monitor symptoms and seek emergency care if breathing becomes difficult</li>
+              </ul>
+            </div>
+          {% endif %}
+          
+          <div class="result-actions" style="padding: 1.5rem; border-top: 1px solid var(--border-light); display: flex; gap: 1rem; justify-content: flex-end;">
+            <button class="btn btn-secondary" onclick="window.print()">
+              <i class="fas fa-print" aria-hidden="true"></i> Print Results
+            </button>
+            <button class="btn btn-primary" onclick="location.reload()">
+              <i class="fas fa-redo" aria-hidden="true"></i> Analyze Another
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error-message animate-fade-in" role="alert" aria-live="assertive">
+          <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+          <p>{{ error }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+
+  <footer role="contentinfo">
+    <div class="container">
+      <p>© {{ now.year }} PneumoScan. This tool is for informational purposes only and does not provide medical advice.</p>
+      <p class="text-sm" style="margin-top: 0.5rem; color: var(--text-tertiary);">Always seek the advice of a qualified healthcare provider with any questions you may have regarding a medical condition.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Remove no-js class if JavaScript is enabled
+    document.documentElement.classList.remove('no-js');
+    document.documentElement.classList.add('js');
+    
+    // Hide loader when page is fully loaded
+    window.addEventListener('load', function() {
+      const loader = document.getElementById('page-loader');
+      if (loader) {
+        loader.style.opacity = '0';
+        setTimeout(() => {
+          loader.style.display = 'none';
+        }, 300);
+      }
+    });
+
+    // Theme toggle functionality
+    function toggleTheme() {
+      const html = document.documentElement;
+      const themeToggle = document.querySelector('.theme-toggle i');
+      
+      // Toggle dark mode class
+      html.classList.toggle('dark-mode');
+      
+      // Update icon and save preference
+      if (html.classList.contains('dark-mode')) {
+        themeToggle.classList.replace('fa-moon', 'fa-sun');
+        localStorage.setItem('theme', 'dark');
+      } else {
+        themeToggle.classList.replace('fa-sun', 'fa-moon');
+        localStorage.setItem('theme', 'light');
+      }
+      
+      // Add animation to the toggle button
+      themeToggle.style.transform = 'scale(1.2) rotate(30deg)';
+      setTimeout(() => {
+        themeToggle.style.transform = 'scale(1) rotate(0)';
+      }, 200);
+    }
+    
+    // Apply saved theme preference on load
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check for saved theme preference or use system preference
+      const savedTheme = localStorage.getItem('theme');
+      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      
+      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+        document.documentElement.classList.add('dark-mode');
+        const themeToggle = document.querySelector('.theme-toggle i');
+        if (themeToggle) {
+          themeToggle.classList.replace('fa-moon', 'fa-sun');
+        }
+      }
+      
+      // Initialize file upload interactions
+      initFileUpload();
+    });
+    
+    // File upload handling
+    function initFileUpload() {
+      const fileInput = document.getElementById('fileInput');
+      const fileLabel = document.querySelector('.file-label');
+      const uploadArea = document.querySelector('.upload-area');
+      const uploadForm = document.getElementById('uploadForm');
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      
+      if (!fileInput || !fileLabel || !uploadArea || !uploadForm) return;
+      
+      // Prevent default drag behaviors
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, preventDefaults, false);
+      });
+      
+      // Highlight drop zone when item is dragged over it
+      ['dragenter', 'dragover'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, highlight, false);
+      });
+      
+      // Remove highlight when item leaves drop zone
+      ['dragleave', 'drop'].forEach(eventName => {
+        uploadArea.addEventListener(eventName, unhighlight, false);
+      });
+      
+      // Handle dropped files
+      uploadArea.addEventListener('drop', handleDrop, false);
+      
+      // Handle file selection via button
+      fileInput.addEventListener('change', function() {
+        if (this.files.length) {
+          handleFiles(this.files);
+        }
+      });
+      
+      // Form submission handling with loading state
+      uploadForm.addEventListener('submit', function(e) {
+        if (analyzeBtn) {
+          analyzeBtn.disabled = true;
+          analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Analyzing...';
+          analyzeBtn.classList.add('loading');
+        }
+      });
+      
+      function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      
+      function highlight() {
+        uploadArea.classList.add('dragover');
+      }
+      
+      function unhighlight() {
+        uploadArea.classList.remove('dragover');
+      }
+      
+      function handleDrop(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        
+        if (files.length) {
+          fileInput.files = files;
+          handleFiles(files);
+        }
+      }
+      
+      function handleFiles(files) {
+        const file = files[0];
+        
+        // Validate file type
+        const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+        if (!validTypes.includes(file.type)) {
+          showError('Please upload a valid image file (JPG, JPEG, or PNG)');
+          return;
+        }
+        
+        // Validate file size (5MB max)
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        if (file.size > maxSize) {
+          showError('File is too large. Maximum size is 5MB.');
+          return;
+        }
+        
+        // Update UI with selected file
+        fileLabel.querySelector('span').textContent = file.name;
+        fileLabel.classList.add('has-file');
+        
+        // Show preview if it's an image
+        if (file.type.startsWith('image/')) {
+          showImagePreview(file);
+        }
+      }
+      
+      function showImagePreview(file) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+          // Remove any existing preview
+          const existingPreview = fileLabel.querySelector('.image-preview');
+          if (existingPreview) {
+            existingPreview.remove();
+          }
+          
+          // Create preview element
+          const preview = document.createElement('div');
+          preview.className = 'image-preview';
+          preview.innerHTML = `
+            <img src="${e.target.result}" alt="Preview of ${file.name}" style="max-width: 100%; max-height: 200px; border-radius: 4px; margin-top: 1rem;">
+            <button class="btn btn-text" style="position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0,0,0,0.5); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; cursor: pointer;" onclick="event.stopPropagation(); this.closest('.image-preview').remove(); fileInput.value = ''; fileLabel.querySelector('span').textContent = 'Drag & drop your X-ray image here or browse files';">
+              <i class="fas fa-times"></i>
+            </button>
+          `;
+          
+          fileLabel.appendChild(preview);
+        };
+        
+        reader.readAsDataURL(file);
+      }
+      
+      function showError(message) {
+        // Remove any existing error messages
+        const existingError = document.querySelector('.error-message');
+        if (existingError) {
+          existingError.remove();
+        }
+        
+        // Create and show new error message
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-message animate-fade-in';
+        errorDiv.setAttribute('role', 'alert');
+        errorDiv.setAttribute('aria-live', 'assertive');
+        errorDiv.innerHTML = `
+          <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+          <p>${message}</p>
+        `;
+        
+        uploadForm.parentNode.insertBefore(errorDiv, uploadForm.nextSibling);
+        
+        // Auto-remove error after 5 seconds
+        setTimeout(() => {
+          errorDiv.style.opacity = '0';
+          setTimeout(() => {
+            errorDiv.remove();
+          }, 300);
+        }, 5000);
+      }
+    }
+    
+    // Initialize the application
+    document.addEventListener('DOMContentLoaded', () => {
+      // Add smooth scrolling for anchor links
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+          e.preventDefault();
+          const targetId = this.getAttribute('href');
+          if (targetId === '#') return;
+          
+          const targetElement = document.querySelector(targetId);
+          if (targetElement) {
+            window.scrollTo({
+              top: targetElement.offsetTop - 80,
+              behavior: 'smooth'
+            });
+          }
+        });
+      });
+      
+      // Add animation to elements when they come into view
+      const animateOnScroll = () => {
+        const elements = document.querySelectorAll('.animate-on-scroll');
+        
+        elements.forEach(element => {
+          const elementTop = element.getBoundingClientRect().top;
+          const windowHeight = window.innerHeight;
+          
+          if (elementTop < windowHeight - 100) {
+            element.classList.add('animate-fade-in');
+          }
+        });
+      };
+      
+      // Initial check and add scroll event listener
+      animateOnScroll();
+      window.addEventListener('scroll', animateOnScroll);
+    });
+  </script>
+</body>
+</html>

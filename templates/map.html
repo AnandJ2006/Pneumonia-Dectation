@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Finder & Interactive Map - PneumoCare</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='map.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='contact.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">PneumoCare</div>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/map" class="active">Find Hospitals & Map</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="combined-container">
+        <!-- Hospital Finder Section -->
+        <section class="hospital-finder">
+            <h1>Find Hospitals in Tamil Nadu</h1>
+            <div class="district-selector">
+                <label for="districtSelect">Select District:</label>
+                <select id="districtSelect" onchange="updateHospitalInfo()">
+                    <option value="">-- Select a District --</option>
+                    <option value="Ariyalur">Ariyalur</option>
+                    <option value="Chennai">Chennai</option>
+                    <option value="Coimbatore">Coimbatore</option>
+                    <option value="Cuddalore">Cuddalore</option>
+                    <option value="Dharmapuri">Dharmapuri</option>
+                    <option value="Dindigul">Dindigul</option>
+                    <option value="Erode">Erode</option>
+                    <option value="Kallakurichi">Kallakurichi</option>
+                    <option value="Kancheepuram">Kancheepuram</option>
+                    <option value="Karur">Karur</option>
+                    <option value="Krishnagiri">Krishnagiri</option>
+                    <option value="Madurai">Madurai</option>
+                    <option value="Nagapattinam">Nagapattinam</option>
+                    <option value="Namakkal">Namakkal</option>
+                    <option value="Nilgiris">Nilgiris</option>
+                    <option value="Perambalur">Perambalur</option>
+                    <option value="Pudukkottai">Pudukkottai</option>
+                    <option value="Ramanathapuram">Ramanathapuram</option>
+                    <option value="Salem">Salem</option>
+                    <option value="Sivaganga">Sivaganga</option>
+                    <option value="Thanjavur">Thanjavur</option>
+                    <option value="Theni">Theni</option>
+                    <option value="Thoothukudi">Thoothukudi</option>
+                    <option value="Tiruchirappalli">Tiruchirappalli</option>
+                    <option value="Tirunelveli">Tirunelveli</option>
+                    <option value="Tirupathur">Tirupathur</option>
+                    <option value="Tiruppur">Tiruppur</option>
+                    <option value="Tiruvallur">Tiruvallur</option>
+                    <option value="Tiruvannamalai">Tiruvannamalai</option>
+                    <option value="Tiruvarur">Tiruvarur</option>
+                    <option value="Vellore">Vellore</option>
+                    <option value="Viluppuram">Viluppuram</option>
+                    <option value="Virudhunagar">Virudhunagar</option>
+                </select>
+            </div>
+            
+            <div class="hospital-list" id="hospitalList">
+                <!-- Hospital cards will be populated here -->
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section class="map-section">
+            <div class="map-controls">
+                <div class="search-box">
+                    <h2>Search Locations</h2>
+                    <div class="search-input-container">
+                        <input type="text" id="search-input" placeholder="Search for a location...">
+                        <button id="search-button"><i class="fas fa-search"></i></button>
+                    </div>
+                    <div class="map-type-selector">
+                        <button class="map-type-btn active" data-type="roadmap">Map</button>
+                        <button class="map-type-btn" data-type="satellite">Satellite</button>
+                    </div>
+                </div>
+            </div>
+            <div id="map"></div>
+            <div id="search-results" class="search-results">
+                <!-- Search results will be populated here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Hospital Info Template -->
+    <template id="hospitalTemplate">
+        <div class="hospital-card">
+            <div class="hospital-image">
+                <img src="" alt="Hospital" id="hospitalImg" class="hospital-img">
+            </div>
+            <div class="hospital-details">
+                <h3 id="hospitalName" class="hospital-name"></h3>
+                <p id="hospitalAddress" class="hospital-address"></p>
+                <div class="hospital-contact">
+                    <p id="hospitalPhone" class="hospital-phone"></p>
+                    <p id="hospitalEmail" class="hospital-email"></p>
+                </div>
+                <p id="hospitalSpecialty" class="hospital-specialty"></p>
+                <button class="view-on-map" onclick="showHospitalOnMap(this)">View on Map</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Info Window Content -->
+    <div id="infowindow-content">
+        <div class="info-window">
+            <h3 id="place-name" class="title"></h3>
+            <p id="place-address"></p>
+            <div id="place-details">
+                <p id="place-phone"></p>
+                <p id="place-website"></p>
+                <p id="place-rating"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Error Container (initially hidden) -->
+    <div id="map-error" style="display: none; padding: 20px; background: #fff8f8; border: 1px solid #ffdddd; border-radius: 5px; margin: 20px; color: #d32f2f;">
+        <h3>Map Loading Error</h3>
+        <p>There was an error loading the Google Maps. This could be due to:</p>
+        <ol>
+            <li>Missing or invalid Google Maps API key</li>
+            <li>Required APIs not enabled in Google Cloud Console</li>
+            <li>Network connectivity issues</li>
+        </ol>
+        <p><strong>To fix this:</strong></p>
+        <ol>
+            <li>Go to the <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+            <li>Create a new project or select an existing one</li>
+            <li>Enable the following APIs:
+                <ul>
+                    <li>Maps JavaScript API</li>
+                    <li>Places API</li>
+                    <li>Geocoding API (optional but recommended)</li>
+                </ul>
+            </li>
+            <li>Create an API key in the Credentials section</li>
+            <li>Replace 'YOUR_API_KEY' in this file with your actual API key</li>
+        </ol>
+    </div>
+
+    <!-- Load Google Maps API with Places Library -->
+    <script>
+        // Global variables
+        let map;
+        let markers = [];
+        let placesService;
+        let infoWindow;
+        
+        // Function to show map error
+        function showMapError(message) {
+            const mapContainer = document.getElementById('map');
+            const errorContainer = document.getElementById('map-error');
+            
+            if (errorContainer) {
+                errorContainer.style.display = 'block';
+                if (message) {
+                    const errorMessage = document.createElement('p');
+                    errorMessage.style.marginTop = '10px';
+                    errorMessage.style.fontWeight = 'bold';
+                    errorMessage.textContent = 'Error details: ' + message;
+                    errorContainer.appendChild(errorMessage);
+                }
+            }
+            
+            if (mapContainer) {
+                mapContainer.style.display = 'none';
+            }
+            
+            console.error('Map Error:', message);
+        }
+        
+        // Initialize the map when the window loads
+        function initMap() {
+            console.log('Initializing map...');
+            
+            // Check if Google Maps API is loaded
+            if (typeof google === 'undefined' || !google.maps) {
+                showMapError('Google Maps API failed to load. Please check your internet connection and API key.');
+                return;
+            }
+            
+            try {
+                // Default to Chennai coordinates
+                const defaultLocation = { lat: 13.0827, lng: 80.2707 };
+                const mapContainer = document.getElementById("map");
+                
+                if (!mapContainer) {
+                    showMapError('Map container not found');
+                    return;
+                }
+                
+                // Create the map
+                map = new google.maps.Map(mapContainer, {
+                    center: defaultLocation,
+                    zoom: 12,
+                    mapTypeId: "roadmap",
+                    styles: [
+                        {
+                            featureType: "poi",
+                            elementType: "labels",
+                            stylers: [{ visibility: "off" }]
+                        }
+                    ]
+                });
+                
+                console.log('Map created successfully');
+                
+                // Hide error container if map loads successfully
+                const errorContainer = document.getElementById('map-error');
+                if (errorContainer) {
+                    errorContainer.style.display = 'none';
+                }
+                
+                // Initialize services
+                placesService = new google.maps.places.PlacesService(map);
+                infoWindow = new google.maps.InfoWindow();
+                
+                // Initialize autocomplete for search
+                try {
+                    initAutocomplete();
+                } catch (e) {
+                    console.warn('Failed to initialize autocomplete:', e);
+                }
+                
+                // Add click listener for map
+                map.addListener("click", () => {
+                    if (infoWindow) {
+                        infoWindow.close();
+                    }
+                });
+                
+                // Add map type controls
+                setupMapTypeControls();
+                
+                console.log('Map initialization complete');
+                
+            } catch (error) {
+                showMapError(error.message);
+                console.error('Error initializing map:', error);
+            }
+        }
+        
+        // Make initMap available globally
+        window.initMap = initMap;
+    </script>
+    <!-- Load Google Maps API with Places Library -->
+    <script>
+        // Load the Google Maps API
+        function loadGoogleMapsAPI() {
+            const script = document.createElement('script');
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=YOUR_ACTUAL_API_KEY&libraries=places&loading=async&callback=initMap';
+            script.async = true;
+            script.defer = true;
+            script.onerror = function() {
+                showMapError('Failed to load Google Maps API. Please check your internet connection and API key.');
+            };
+            document.head.appendChild(script);
+        }
+        
+        // Initialize when the page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            loadGoogleMapsAPI();
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/hospitals.js') }}"></script>
+</body>
+</html>

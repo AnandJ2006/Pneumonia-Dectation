@@ -1,0 +1,93 @@
+body {
+    font-family: 'Segoe UI', sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #f4f4f4;
+    color: #212529;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.navbar {
+    background-color: #007bff;
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.navbar h1 {
+    color: #fff;
+    margin: 0;
+    font-size: 1.5rem;
+}
+
+.navbar a, .toggle-btn {
+    color: #fff;
+    background-color: #0056b3;
+    border: none;
+    padding: 0.5rem 1rem;
+    margin-left: 1rem;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.navbar a:hover, .toggle-btn:hover {
+    background-color: #004080;
+}
+
+.container {
+    max-width: 600px;
+    margin: 2rem auto;
+    padding: 2rem;
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+input[type="file"] {
+    margin-top: 1rem;
+    padding: 0.5rem;
+}
+
+button[type="submit"] {
+    margin-top: 1rem;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+button[type="submit"]:hover {
+    background-color: #0056b3;
+}
+
+/* Light/Dark toggle styles */
+.dark-mode {
+    background-color: #121212;
+    color: #f1f1f1;
+}
+
+.dark-mode .container {
+    background-color: #1e1e1e;
+}
+
+.dark-mode .navbar {
+    background-color: #222;
+}
+
+.dark-mode .navbar a,
+.dark-mode .toggle-btn {
+    background-color: #444;
+}
+
+
+
+
+
+

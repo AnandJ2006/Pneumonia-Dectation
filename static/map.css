@@ -1,0 +1,260 @@
+/* Combined Hospital Finder and Map Page Styles */
+.combined-container {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 20px;
+    height: calc(100vh - 120px);
+    max-width: 100%;
+    margin: 20px;
+    padding: 20px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+/* Hospital Finder Section */
+.hospital-finder {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.hospital-finder h1 {
+    font-size: 1.5rem;
+    color: #2c3e50;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.district-selector {
+    margin-bottom: 1.5rem;
+}
+
+.district-selector label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #495057;
+}
+
+.district-selector select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 1rem;
+    color: #495057;
+    background-color: #fff;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.district-selector select:focus {
+    border-color: #80bdff;
+    outline: 0;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.hospital-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+/* Map Section */
+.map-section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.map-section .map-controls {
+    padding: 15px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.map-section .search-box {
+    margin-bottom: 0;
+}
+
+.map-section .search-box h2 {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+    color: #2c3e50;
+}
+
+#map {
+    flex: 1;
+    min-height: 400px;
+    width: 100%;
+    border: none;
+}
+
+/* Hospital Cards */
+.hospital-card {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1rem;
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hospital-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.hospital-image {
+    height: 180px;
+    overflow: hidden;
+    position: relative;
+    background-color: #f0f0f0;
+}
+
+.hospital-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.hospital-card:hover .hospital-image img {
+    transform: scale(1.05);
+}
+
+/* Fallback for images that fail to load */
+.hospital-image::before {
+    content: "No Image Available";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #999;
+    font-size: 0.9rem;
+    text-align: center;
+    width: 100%;
+    padding: 0 10px;
+    display: none;
+}
+
+.hospital-image img[src=""] + .hospital-image::before,
+.hospital-image img:not([src]) + .hospital-image::before,
+.hospital-image img[src*="placeholder"] + .hospital-image::before {
+    display: block;
+}
+
+.hospital-details {
+    padding: 1rem;
+}
+
+.hospital-details h3 {
+    margin: 0 0 0.5rem 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+}
+
+.hospital-details p {
+    margin: 0.25rem 0;
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.hospital-contact {
+    margin: 0.75rem 0;
+    padding: 0.75rem 0;
+    border-top: 1px solid #e9ecef;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.view-on-map {
+    display: block;
+    width: 100%;
+    padding: 0.5rem;
+    margin-top: 0.75rem;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease;
+}
+
+.view-on-map:hover {
+    background-color: #0056b3;
+}
+
+.search-container {
+    background: #f8f9fa;
+    padding: 1.5rem;
+}
+
+.info-window a:hover {
+    text-decoration: underline;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .combined-container {
+        grid-template-columns: 1fr 1.2fr;
+    }
+}
+
+@media (max-width: 992px) {
+    .combined-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: auto;
+        margin: 10px;
+        padding: 15px;
+    }
+
+    .hospital-finder {
+        max-height: 50vh;
+        overflow-y: auto;
+    }
+
+    .map-section {
+        min-height: 60vh;
+    }
+}
+
+@media (max-width: 576px) {
+    .combined-container {
+        margin: 5px;
+        padding: 10px;
+    }
+
+    .map-section .search-box h2 {
+        font-size: 1.1rem;
+    }
+
+    .hospital-finder h1 {
+        font-size: 1.3rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .search-container {
+        padding: 1rem;
+    }
+
+    .search-box h1 {
+        font-size: 1.5rem;
+    }
+
+    .map-type-btn {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.8rem;
+    }
+}

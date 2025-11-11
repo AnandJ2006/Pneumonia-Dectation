@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Pneumonia</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='about.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <!-- Loading Animation -->
+  <div class="loading-overlay">
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="logo">Pneumonia Info</div>
+    <nav>
+      <a href="{{ url_for('index') }}">Home</a>
+      <a href="{{ url_for('about') }}" class="active">About</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-content">
+      <h1 class="animate-on-scroll">Understanding Pneumonia</h1>
+      <p class="animate-on-scroll">A comprehensive guide to symptoms, causes, and prevention</p>
+      <a href="#learn-more" class="cta-button animate-on-scroll">Learn More</a>
+    </div>
+    <p>A significant lung infection—know the risk factors, symptoms, and prevention.</p>
+  </section>
+
+  <section class="content">
+    <div class="section">
+      <h2>What Is Pneumonia?</h2>
+      <p>Pneumonia inflames the air sacs (alveoli) in the lungs, which can fill with fluid or pus, leading to cough, fever, and difficulty breathing. It’s caused by bacteria, viruses, or fungi and especially severe in children under five, older adults, and those with weakened immunity. :contentReference[oaicite:2]{index=2}</p>
+      <img src="{{ url_for('static', filename='images/pneumonia_inflammation.png') }}" alt="Lung inflammation">
+    </div>
+
+    <div class="section">
+      <h2>Key Statistics & Risk Factors</h2>
+      <ul>
+        <li>Approximately 900,000 people in the U.S. are diagnosed annually, with around 150,000 hospitalizations and 41,000 deaths :contentReference[oaicite:3]{index=3}.</li>
+        <li>Globally, it’s the leading infectious cause of death in children under five—around 1.6 million each year. :contentReference[oaicite:4]{index=4}</li>
+        <li>Adults aged 50–64 are now recommended to get vaccinated due to increased risk and health disparities. :contentReference[oaicite:5]{index=5}</li>
+      </ul>
+      <img src="{{ url_for('static', filename='images/pneumonia_stats.png') }}" alt="Pneumonia statistics">
+    </div>
+
+    <div class="section">
+      <h2>Symptoms & Diagnosis</h2>
+      <ul>
+        <li>Cough (with or without phlegm), fever, chills</li>
+        <li>Shortness of breath, chest pain when breathing or coughing</li>
+        <li>Fatigue, confusion—especially in older adults</li>
+      </ul>
+      <p>Diagnosis is confirmed with chest X-ray imaging and clinical evaluation. :contentReference[oaicite:6]{index=6}</p>
+      <img src="{{ url_for('static', filename='images/pneumonia_xray.png') }}" alt="Chest X‑ray comparison: normal vs pneumonia">
+    </div>
+
+    <div class="section">
+      <h2>Prevention Strategies</h2>
+      <p>Public health guidelines highlight the following:
+
+      :contentReference[oaicite:7]{index=7}</p>
+      <ul>
+        <li>Vaccination (pneumococcal and annual flu shots)</li>
+        <li>Frequent handwashing and respiratory hygiene</li>
+        <li>No smoking and minimizing indoor air pollution</li>
+        <li>Maintain immunity via healthy living and management of chronic illnesses</li>
+      </ul>
+      <img src="{{ url_for('static', filename='images/pneumonia_prevention.png') }}" alt="Preventive practices">
+    </div>
+
+    <div class="section video">
+      <h2>📺 Educational Video</h2>
+      <iframe src="https://www.youtube.com/embed/F1VUJvchqx8" width="100%" height="315" frameborder="0" allowfullscreen></iframe>
+    </div>
+
+    <div class="section">
+      <h2>Learn More From Trusted Resources</h2>
+      <ul>
+        <li><a href="https://www.cdc.gov/pneumonia/index.html" target="_blank">CDC – Pneumonia Overview</a> :contentReference[oaicite:8]{index=8}</li>
+        <li><a href="https://www.nhlbi.nih.gov/health/pneumonia/prevention" target="_blank">NHLBI – Prevention Tips</a> :contentReference[oaicite:9]{index=9}</li>
+        <li><a href="https://www.verywellhealth.com/pneumonia-facts-and-statistics-5498569" target="_blank">Verywell Health – Facts & Statistics</a> :contentReference[oaicite:10]{index=10}</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <p>&copy; 2025 Pneumonia Awareness Project</p>
+  </footer>
+  
+  <!-- Scroll to Top Button -->
+  <button class="scroll-to-top" aria-label="Scroll to top">
+    <i class="fas fa-arrow-up"></i>
+  </button>
+
+  <script>
+    // Hide loading overlay when page is fully loaded
+    window.addEventListener('load', function() {
+      const loadingOverlay = document.querySelector('.loading-overlay');
+      
+      // Add a small delay to ensure all assets are loaded
+      setTimeout(() => {
+        loadingOverlay.classList.add('hidden');
+        
+        // Remove from DOM after animation completes
+        loadingOverlay.addEventListener('transitionend', () => {
+          loadingOverlay.style.display = 'none';
+        });
+      }, 1000); // 1 second delay to ensure smooth transition
+    });
+
+    // Smooth scrolling for anchor links with offset for fixed header
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+        
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+          const headerOffset = 100; // Height of fixed header + some padding
+          const elementPosition = targetElement.getBoundingClientRect().top;
+          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+          window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth'
+          });
+          
+          // Update URL without jumping
+          history.pushState(null, null, targetId);
+        }
+      });
+    });
+
+    // Scroll to top button
+    const scrollToTopBtn = document.querySelector('.scroll-to-top');
+    
+    // Show/hide scroll to top button
+    window.addEventListener('scroll', () => {
+      if (window.pageYOffset > 300) {
+        scrollToTopBtn.classList.add('visible');
+      } else {
+        scrollToTopBtn.classList.remove('visible');
+      }
+    });
+
+    // Scroll to top on button click
+    scrollToTopBtn.addEventListener('click', () => {
+      window.scrollTo({
+        top: 0,
+        behavior: 'smooth'
+      });
+    });
+
+    // Add visible class to sections when they come into view
+    const sections = document.querySelectorAll('.section');
+    
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -100px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries, observer) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    sections.forEach(section => {
+      observer.observe(section);
+    });
+
+    // Navbar scroll effect
+    const navbar = document.querySelector('.navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 100) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    });
+  </script>
+</body>
+</html>

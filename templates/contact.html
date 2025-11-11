@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Hospitals - Pneumonia Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='contact.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">PneumoCare</div>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/contact" class="active">Find Hospitals</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="contact-container">
+        <h1>Find Nearest Hospital</h1>
+        <div class="search-box">
+            <select id="districtSelect" onchange="updateHospitalInfo()">
+                <option value="">Select your district in Tamil Nadu</option>
+                <option value="chennai">Chennai</option>
+                <option value="coimbatore">Coimbatore</option>
+                <option value="madurai">Madurai</option>
+                <option value="salem">Salem</option>
+                <option value="tiruchirappalli">Tiruchirappalli</option>
+                <option value="tirunelveli">Tirunelveli</option>
+                <option value="vellore">Vellore</option>
+                <option value="tiruppur">Tiruppur</option>
+                <option value="erode">Erode</option>
+            </select>
+        </div>
+
+        <div id="hospitalInfo" class="hospital-info">
+            <div class="hospital-list" id="hospitalList">
+                <h2>Select a district to view hospital details</h2>
+                <!-- Hospital cards will be dynamically inserted here -->
+            </div>
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2023 PneumoCare. All rights reserved.</p>
+    </footer>
+
+    <style>
+        .map-placeholder {
+            background-color: #f0f0f0;
+            height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            text-align: center;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        .map-placeholder p {
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+    </style>
+    
+    <!-- Load Google Maps API with Places Library -->
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY&libraries=places&callback=initMap" async defer></script>
+    
+    <script>
+        // Global variables for map
+        let map;
+        let marker = null;
+        let infowindow = null;
+        
+        // Hospital data - now an array of hospitals per district
+        const hospitals = {
+            chennai: [
+                {
+                    name: "Apollo Hospitals, Greams Road",
+                    address: "21, Greams Lane, Off Greams Road, Chennai - 600006",
+                    phone: "+91-44-28290200",
+                    email: "chennai@apollohospitals.com",
+                    specialty: "Pulmonology & Critical Care",
+                    image: "https://www.apollohospitals.com/wp-content/uploads/2020/02/apollo-chennai.jpg",
+                    location: { lat: 13.0631, lng: 80.2609 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                },
+                {
+                    name: "Fortis Malar Hospital",
+                    address: "No. 52, 1st Main Road, Gandhi Nagar, Adyar, Chennai - 600020",
+                    phone: "+91-44-42892222",
+                    email: "info@fortismalar.com",
+                    specialty: "Respiratory & Critical Care",
+                    image: "https://www.fortismalar.com/images/banner1.jpg",
+                    location: { lat: 13.0089, lng: 80.2206 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                }
+            ],
+            coimbatore: [
+                {
+                    name: "PSG Hospitals",
+                    address: "Peelamedu, Coimbatore - 641004",
+                    phone: "+91-422-2570170",
+                    email: "info@psghospitals.com",
+                    specialty: "Pulmonology & Respiratory Medicine",
+                    image: "https://www.psghospitals.com/wp-content/uploads/2020/03/psg-hospitals.jpg",
+                    location: { lat: 11.0168, lng: 76.9558 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                },
+                {
+                    name: "Kovai Medical Center and Hospital",
+                    address: "Avanashi Road, Civil Aerodrome Post, Coimbatore - 641014",
+                    phone: "+91-422-2627781",
+                    email: "info@kmchhospitals.com",
+                    specialty: "Respiratory Medicine",
+                    image: "https://www.kmchhospitals.com/images/banner1.jpg",
+                    location: { lat: 11.0273, lng: 77.0384 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                }
+            ],
+            madurai: [
+                {
+                    name: "Meenakshi Mission Hospital & Research Centre",
+                    address: "Lake Area, Melur Road, Madurai - 625107",
+                    phone: "+91-452-2581212",
+                    email: "info@mmhrc.in",
+                    specialty: "Respiratory Medicine & Critical Care",
+                    image: "https://www.mmhrc.in/images/banner1.jpg",
+                    location: { lat: 9.9438, lng: 78.1230 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                },
+                {
+                    name: "Vadamalayan Hospitals",
+                    address: "45, KK Nagar, Madurai - 625020",
+                    phone: "+91-452-2531122",
+                    email: "info@vadamalayanhospitals.com",
+                    specialty: "Pulmonology & Chest Medicine",
+                    image: "https://www.vadamalayanhospitals.com/images/banner1.jpg",
+                    location: { lat: 9.9399, lng: 78.1127 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                }
+            ],
+            salem: [
+                {
+                    name: "Sri Gokulam Hospitals",
+                    address: "No. 1, Lake View Road, Fairlands, Salem - 636014",
+                    phone: "+91-427-3989898",
+                    email: "info@srigokulamhospitals.com",
+                    specialty: "Pulmonology & Chest Medicine",
+                    image: "https://www.srigokulamhospitals.com/images/banner1.jpg",
+                    location: { lat: 11.6643, lng: 78.1460 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                }
+            ],
+            tiruchirappalli: [
+                {
+                    name: "Kauvery Hospital",
+                    address: "No. 2, 3rd Cross, Thillai Nagar, Tiruchirappalli - 620018",
+                    phone: "+91-431-4022555",
+                    email: "trichy@kauveryhospital.com",
+                    specialty: "Respiratory & Critical Care Medicine",
+                    image: "https://www.kauveryhospital.com/images/trichy-banner.jpg",
+                    location: { lat: 10.8059, lng: 78.6978 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                },
+                {
+                    name: "Apollo Speciality Hospitals",
+                    address: "New No. 6, Old No. 6, Sastri Road, Cantonment, Tiruchirappalli - 620001",
+                    phone: "+91-431-4077777",
+                    email: "trichy@apollohospitals.com",
+                    specialty: "Pulmonology & Critical Care",
+                    image: "https://www.apollohospitals.com/wp-content/uploads/2020/02/apollo-trichy.jpg",
+                    location: { lat: 10.8122, lng: 78.6885 },
+                    placeId: "ChIJN1t_tDeuEmsRUsoyG83frY4"
+                }
+            ]
+        };
+
+        // Initialize the map
+        function initMap() {
+            try {
+                // Default location (Chennai)
+                const defaultLocation = { lat: 13.0631, lng: 80.2609 };
+                
+                // Create map
+                map = new google.maps.Map(document.getElementById("map"), {
+                    center: defaultLocation,
+                    zoom: 15,
+                    mapTypeControl: false,
+                    streetViewControl: false,
+                    fullscreenControl: true,
+                    styles: [
+                        {
+                            featureType: "poi",
+                            elementType: "labels",
+                            stylers: [{ visibility: "off" }]
+                        }
+                    ]
+                });
+                
+                // Initialize infowindow
+                infowindow = new google.maps.InfoWindow();
+                
+                // Initialize marker
+                marker = new google.maps.Marker({
+                    position: defaultLocation,
+                    map: map,
+                    animation: google.maps.Animation.DROP
+                });
+                
+                // Initialize places service
+                const service = new google.maps.places.PlacesService(map);
+                
+                // Add click listener for the map
+                map.addListener("click", () => {
+                    infowindow.close();
+                });
+                
+                // Hide the placeholder if it's visible
+                const placeholder = document.querySelector('.map-placeholder');
+                if (placeholder) {
+                    placeholder.style.display = 'none';
+                }
+                
+            } catch (error) {
+                console.error("Error initializing map:", error);
+                window.gm_authFailure();
+            }
+        }
+
+        // Function to create a marker with animation
+        function createMarker(position, map, title, content) {
+            const marker = new google.maps.Marker({
+                position: position,
+                map: map,
+                title: title,
+                animation: google.maps.Animation.DROP
+            });
+            
+            const infowindow = new google.maps.InfoWindow({
+                content: content,
+                maxWidth: 300
+            });
+            
+            marker.addListener('click', () => {
+                // Close all other info windows
+                if (window.currentInfoWindow) {
+                    window.currentInfoWindow.close();
+                }
+                window.currentInfoWindow = infowindow;
+                infowindow.open(map, marker);
+            });
+            
+            return { marker, infowindow };
+        }
+        
+        // Function to update hospital list
+        function updateHospitalList(hospitalsInDistrict) {
+            const hospitalList = document.getElementById('hospitalList');
+            hospitalList.innerHTML = '';
+            
+            hospitalsInDistrict.forEach((hospital, index) => {
+                const hospitalCard = document.createElement('div');
+                hospitalCard.className = 'hospital-card';
+                hospitalCard.innerHTML = `
+                    <div class="hospital-image">
+                        <img src="${hospital.image}" alt="${hospital.name}">
+                    </div>
+                    <div class="hospital-text">
+                        <h3>${hospital.name}</h3>
+                        <p><i class="fas fa-map-marker-alt"></i> ${hospital.address}</p>
+                        <p><i class="fas fa-phone"></i> ${hospital.phone}</p>
+                        <p><i class="fas fa-envelope"></i> ${hospital.email}</p>
+                        <p><i class="fas fa-stethoscope"></i> ${hospital.specialty}</p>
+                        <button class="view-on-map" data-index="${index}">View on Map</button>
+                    </div>
+                `;
+                hospitalList.appendChild(hospitalCard);
+                
+                // Add click event to view on map button
+                hospitalCard.querySelector('.view-on-map').addEventListener('click', () => {
+                    showHospitalOnMap(hospital, index);
+                });
+            });
+        }
+        
+        // Function to show hospital on map
+        function showHospitalOnMap(hospital, index) {
+            map.setCenter(hospital.location);
+            map.setZoom(16);
+            
+            // Close previous info window if any
+            if (window.currentInfoWindow) {
+                window.currentInfoWindow.close();
+            }
+            
+            // Create content for info window
+            const content = `
+                <div class="map-info-window">
+                    <h3>${hospital.name}</h3>
+                    <p>${hospital.address}</p>
+                    <p><i class="fas fa-phone"></i> ${hospital.phone}</p>
+                    <p><i class="fas fa-stethoscope"></i> ${hospital.specialty}</p>
+                </div>
+            `;
+            
+            // Create and open info window
+            const infoWindow = new google.maps.InfoWindow({
+                content: content,
+                maxWidth: 300
+            });
+            
+            // Add marker if not exists
+            if (!window.hospitalMarkers) window.hospitalMarkers = [];
+            if (window.hospitalMarkers[index]) {
+                window.hospitalMarkers[index].marker.setMap(null);
+            }
+            
+            const markerInfo = createMarker(hospital.location, map, hospital.name, content);
+            window.hospitalMarkers[index] = markerInfo;
+            
+            // Open the info window
+            infoWindow.open(map, markerInfo.marker);
+            window.currentInfoWindow = infoWindow;
+        }
+        
+        function updateHospitalInfo() {
+            const districtSelect = document.getElementById('districtSelect');
+            const selectedDistrict = districtSelect.value;
+            const hospitalInfo = document.getElementById('hospitalInfo');
+            
+            if (!selectedDistrict) {
+                hospitalInfo.style.display = 'none';
+                return;
+            }
+            
+            const hospitalsInDistrict = hospitals[selectedDistrict];
+            if (hospitalsInDistrict && hospitalsInDistrict.length > 0) {
+                // Update hospital list
+                updateHospitalList(hospitalsInDistrict);
+                
+                // Set map to show all hospitals in the district
+                const bounds = new google.maps.LatLngBounds();
+                hospitalsInDistrict.forEach(hospital => {
+                    bounds.extend(hospital.location);
+                });
+                
+                map.fitBounds(bounds);
+                
+                // Add a small padding to the bounds
+                const padding = 0.02; // 0.02 degrees of padding
+                const ne = bounds.getNorthEast();
+                const sw = bounds.getSouthWest();
+                bounds.extend(new google.maps.LatLng(ne.lat() + padding, ne.lng() + padding));
+                bounds.extend(new google.maps.LatLng(sw.lat() - padding, sw.lng() - padding));
+                map.fitBounds(bounds);
+                
+                // Show the hospital info section
+                hospitalInfo.style.display = 'grid';
+                
+                // Show the first hospital by default
+                showHospitalOnMap(hospitalsInDistrict[0], 0);
+            } else {
+                hospitalInfo.style.display = 'none';
+            }
+        }
+
+        // Error handling for Google Maps API
+        window.gm_authFailure = function() {
+            const mapContainer = document.getElementById('map');
+            mapContainer.innerHTML = `
+                <div class="map-placeholder">
+                    <div>
+                        <h3>Map Error</h3>
+                        <p>There was an error loading the map. Please check your Google Maps API key and ensure it's valid.</p>
+                        <p>To enable the interactive map:</p>
+                        <ol style="text-align: left; margin: 20px auto; max-width: 400px;">
+                            <li>Go to <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+                            <li>Create a new project or select an existing one</li>
+                            <li>Enable the Maps JavaScript API and Places API</li>
+                            <li>Create an API key</li>
+                            <li>Replace 'YOUR_API_KEY' in contact.html with your actual API key</li>
+                        </ol>
+                    </div>
+                </div>
+            `;
+        };
+
+        // Initialize the page
+        window.onload = function() {
+            initMap();
+        };
+    </script>
+</body>
+</html>

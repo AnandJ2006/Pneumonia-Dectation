@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PneumoScan - AI-Powered Pneumonia Detection</title>
+    
+    <!-- Preload critical resources -->
+    <link rel="preload" href="{{ url_for('static', filename='css/enhanced-ui.css') }}" as="style">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" as="style">
+    
+    <!-- Critical CSS inline -->
+    <style>
+        body{font-family:Inter,sans-serif;margin:0;background:#f8fafc}
+        .loading{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999}
+        .spinner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #3498db;border-radius:50%;animation:spin 1s linear infinite}
+        @keyframes spin{0%{transform:translate(-50%,-50%) rotate(0deg)}100%{transform:translate(-50%,-50%) rotate(360deg)}}
+    </style>
+    
+    <!-- Stylesheets -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/enhanced-ui.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading overlay -->
+    <div id="loading" class="loading">
+        <div class="spinner"></div>
+    </div>
+
+    <nav class="navbar">
+        <div class="nav-content">
+            <div class="logo">
+                <i class="fas fa-lungs" aria-hidden="true"></i>
+                <span>PneumoScan</span>
+            </div>
+            <div class="nav-links">
+                <a href="/about" class="nav-link">About</a>
+                <a href="/contact" class="nav-link">Find Hospitals</a>
+                <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+                    <i class="fas fa-moon" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="hero">
+            <h1>AI-Powered Pneumonia Detection</h1>
+            <p class="subtitle">Upload a chest X-ray image for instant analysis</p>
+            
+            <form id="uploadForm" class="upload-area">
+                <div class="file-upload-wrapper">
+                    <input type="file" id="fileInput" name="image" accept="image/*" class="file-input" required aria-describedby="file-help">
+                    <label for="fileInput" class="file-label">
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
+                        <span>Choose X-ray image or drag & drop</span>
+                        <small id="file-help">Supports JPG, PNG (Max 5MB)</small>
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <span>Analyze X-ray</span>
+                </button>
+            </form>
+
+            <div id="results" class="results-container" style="display: none;">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2025 PneumoScan - AI Medical Imaging</p>
+    </footer>
+
+    <script>
+        // Performance optimized JavaScript
+        class PneumoScanApp {
+            constructor() {
+                this.form = document.getElementById('uploadForm');
+                this.fileInput = document.getElementById('fileInput');
+                this.results = document.getElementById('results');
+                this.loading = document.getElementById('loading');
+                
+                this.init();
+            }
+            
+            init() {
+                this.setupEventListeners();
+                this.loadTheme();
+            }
+            
+            setupEventListeners() {
+                this.form.addEventListener('submit', this.handleSubmit.bind(this));
+                this.fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+                
+                // Drag and drop
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    this.form.addEventListener(eventName, this.preventDefaults, false);
+                });
+                
+                ['dragenter', 'dragover'].forEach(eventName => {
+                    this.form.addEventListener(eventName, this.highlight.bind(this), false);
+                });
+                
+                ['dragleave', 'drop'].forEach(eventName => {
+                    this.form.addEventListener(eventName, this.unhighlight.bind(this), false);
+                });
+                
+                this.form.addEventListener('drop', this.handleDrop.bind(this), false);
+            }
+            
+            preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            highlight() {
+                this.form.classList.add('highlight');
+            }
+            
+            unhighlight() {
+                this.form.classList.remove('highlight');
+            }
+            
+            handleDrop(e) {
+                const files = e.dataTransfer.files;
+                if (files.length) {
+                    this.fileInput.files = files;
+                    this.handleFileSelect();
+                }
+            }
+            
+            handleFileSelect() {
+                const file = this.fileInput.files[0];
+                if (!file) return;
+                
+                // Validate file
+                if (!this.validateFile(file)) return;
+                
+                // Show preview
+                this.showPreview(file);
+            }
+            
+            validateFile(file) {
+                const validTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+                const maxSize = 5 * 1024 * 1024; // 5MB
+                
+                if (!validTypes.includes(file.type)) {
+                    this.showError('Please select a valid image file (JPG, PNG)');
+                    return false;
+                }
+                
+                if (file.size > maxSize) {
+                    this.showError('File size must be less than 5MB');
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            showPreview(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const preview = document.createElement('div');
+                    preview.className = 'image-preview';
+                    preview.innerHTML = `
+                        <img src="${e.target.result}" alt="X-ray preview" />
+                        <button type="button" class="remove-preview" onclick="this.parentElement.remove(); document.getElementById('fileInput').value = '';">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    
+                    // Remove existing preview
+                    const existing = document.querySelector('.image-preview');
+                    if (existing) existing.remove();
+                    
+                    this.form.appendChild(preview);
+                };
+                reader.readAsDataURL(file);
+            }
+            
+            async handleSubmit(e) {
+                e.preventDefault();
+                
+                const file = this.fileInput.files[0];
+                if (!file) {
+                    this.showError('Please select an image file');
+                    return;
+                }
+                
+                this.showLoading(true);
+                
+                try {
+                    const formData = new FormData();
+                    formData.append('image', file);
+                    
+                    const response = await fetch('/', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (response.ok) {
+                        this.showResults(result);
+                    } else {
+                        this.showError(result.error || 'Analysis failed');
+                    }
+                } catch (error) {
+                    this.showError('Network error. Please try again.');
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+            
+            showResults(result) {
+                const { prediction, confidence } = result;
+                const isPneumonia = prediction === 'PNEUMONIA';
+                
+                this.results.innerHTML = `
+                    <div class="result-card ${isPneumonia ? 'danger' : 'success'}">
+                        <div class="result-header">
+                            <h2>Analysis Complete</h2>
+                            <div class="confidence-meter">
+                                <div class="confidence-fill" style="width: ${confidence}%"></div>
+                                <span class="confidence-value">${confidence}% Confidence</span>
+                            </div>
+                        </div>
+                        
+                        <div class="result-content">
+                            <div class="result-icon">
+                                <i class="fas ${isPneumonia ? 'fa-exclamation-triangle' : 'fa-check-circle'}"></i>
+                            </div>
+                            <div class="result-text">
+                                <h3>${isPneumonia ? 'Pneumonia Detected' : 'No Pneumonia Detected'}</h3>
+                                <p class="advice">
+                                    ${isPneumonia 
+                                        ? 'Please consult a healthcare professional for further evaluation.' 
+                                        : 'No signs of pneumonia detected. Continue regular health monitoring.'}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                this.results.style.display = 'block';
+                this.results.scrollIntoView({ behavior: 'smooth' });
+            }
+            
+            showError(message) {
+                // Remove existing errors
+                const existing = document.querySelector('.error-message');
+                if (existing) existing.remove();
+                
+                const error = document.createElement('div');
+                error.className = 'error-message';
+                error.innerHTML = `
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>${message}</span>
+                `;
+                
+                this.form.appendChild(error);
+                
+                setTimeout(() => error.remove(), 5000);
+            }
+            
+            showLoading(show) {
+                this.loading.style.display = show ? 'block' : 'none';
+            }
+            
+            loadTheme() {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.body.classList.add('dark-mode');
+                    const icon = document.querySelector('.theme-toggle i');
+                    if (icon) icon.classList.replace('fa-moon', 'fa-sun');
+                }
+            }
+        }
+        
+        // Global theme toggle function
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.querySelector('.theme-toggle i');
+            
+            if (document.body.classList.contains('dark-mode')) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new PneumoScanApp();
+        });
+        
+        // Service Worker for offline functionality
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(error => console.log('SW registration failed'));
+            });
+        }
+    </script>
+    
+    <!-- Font Awesome -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" defer></script>
+</body>
+</html>
